@@ -13,3 +13,5 @@
 
 # Local Claude Code settings only — shared rules live in .claude/RULES.md (tracked)
 .claude/settings.local.json
+
+*.code-workspace
