@@ -32,9 +32,11 @@ LOG="$LOG_DIR/$(date '+%Y%m%d_%H%M%S').log"
 ts() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }
 
 # Runs one cycle for the given window. Returns non-zero only on hard failure.
+# Always notifies the calendar (success/fail) for an actual attempt — but not
+# for the "already exists, skipping" case, since nothing happened there.
 run_one_cycle() {
     local period_from="$1" period_to="$2"
-    local filename output_file prompt claude_exit
+    local filename output_file
 
     filename="$(echo "$period_to" | tr -d '-').md"
     output_file="$OUTPUT_DIR/$filename"
@@ -43,6 +45,21 @@ run_one_cycle() {
         ts "Output file already exists: $output_file — skipping"
         return 0
     fi
+
+    local result=0
+    run_one_cycle_body "$period_from" "$period_to" "$filename" "$output_file" || result=1
+
+    if [[ $result -eq 0 ]]; then
+        notify_calendar "success" "$filename ($period_from -> $period_to)"
+    else
+        notify_calendar "fail" "$period_from -> $period_to — see $LOG"
+    fi
+    return $result
+}
+
+run_one_cycle_body() {
+    local period_from="$1" period_to="$2" filename="$3" output_file="$4"
+    local prompt claude_exit
 
     ts "Period: $period_from -> $period_to"
     ts "Output: $output_file"
@@ -86,7 +103,24 @@ Search thoroughly, then write the file to the exact output_file path above."
         ts "Checklist row already present for $filename"
     fi
 
-    commit_and_push "$filename" || return 1
+    commit_and_push "$filename"
+}
+
+# Creates a Google Calendar event reporting this cycle's outcome, so a glance
+# at the calendar says whether it worked without opening logs or Obsidian
+# (Eve, 2026-12-07). Best-effort: a failed notification itself is only logged,
+# never allowed to fail the run that's being reported on.
+notify_calendar() {
+    local status="$1" detail="$2" title
+    if [[ "$status" == "success" ]]; then
+        title="BioWatch: success"
+    else
+        title="BioWatch: fail"
+    fi
+    local prompt="Create one event on my primary Google Calendar: title '$title', starting 1 minute from now, lasting 5 minutes, description '$detail'. Show it as free, no email reminder, just a popup reminder at 0 minutes. Create it directly, don't ask anything first."
+    if ! "$CLAUDE" --allowedTools "mcp__claude_ai_Google_Calendar__create_event" -p "$prompt" >> "$LOG" 2>&1; then
+        ts "WARNING: calendar notification failed (status=$status)"
+    fi
 }
 
 # Commits the new report + checklist row and pushes to both remotes, so the
