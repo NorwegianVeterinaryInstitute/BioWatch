@@ -1,8 +1,11 @@
-# Example: adapting the prompt for a specialized query
+# Example: adapting the prompt for a specialized query (by hand)
 
-`bin/run_specialized.sh` does exactly this adaptation for you (see
-`howto/personal-tags-and-specialized-requests.md`) — read on if you want to see
-what it's actually doing, or if you're running it with an agent other than Claude.
+**Start with `howto/personal-tags-and-specialized-requests.md` instead** if you're
+running Claude Code and either resolving a `#<name>/TOSEARCH` request or just
+starting a one-off search — `bin/run_specialized.sh` does everything below for you.
+
+This page is for the manual fallback: running a specialized query with your own
+agent (Gemini, a different Claude session without the script, anything else).
 
 You don't rewrite `AGENT_INSTRUCTIONS.md` — you hand your agent the whole file as-is,
 then add a short block on top narrowing what this particular run is about. Everything

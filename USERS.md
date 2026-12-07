@@ -18,6 +18,7 @@ namespace — treat it as an ordinary stray/garbage tag, not something to protec
 | :--- | :--- | :--- | :--- |
 | `eve` | Eve Zeyl Fiskebeck | [@evezeyl](https://github.com/evezeyl) | `specialized_findings/eve/` |
 | `thomas` | *(fill in surname)* | *(fill in GitHub handle)* | `specialized_findings/thomas/` |
+| `hakon` | *(fill in surname)* | *(fill in GitHub handle)* | `specialized_findings/hakon/` |
 
 ## Adding a new colleague
 
