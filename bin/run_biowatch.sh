@@ -13,6 +13,9 @@
 #
 # Reads the prompt from AGENT_INSTRUCTIONS.md so the prompt has one source of
 # truth — editing that file changes what the next run does, nothing to keep in sync.
+#
+# For a one-off specialized run instead (not on this cadence), see
+# bin/run_specialized.sh — always a manual, deliberate step, never scheduled.
 # =============================================================================
 set -euo pipefail
 
@@ -23,13 +26,13 @@ INSTRUCTIONS="$REPO_DIR/AGENT_INSTRUCTIONS.md"
 VOCABULARY="$REPO_DIR/TAG_VOCABULARY.md"
 LAST_RUN_FILE="$HOME/.local/share/biowatch_last_run"
 LOG_DIR="$HOME/logs/biowatch"
-CLAUDE="$HOME/.local/bin/claude"
+CLAUDE="${CLAUDE:-$HOME/.local/bin/claude}"
 CADENCE_DAYS="${BIOWATCH_CADENCE_DAYS:-14}"
 MIN_DAYS="${BIOWATCH_MIN_DAYS:-13}"
 
 mkdir -p "$LOG_DIR" "$OUTPUT_DIR"
 LOG="$LOG_DIR/$(date '+%Y%m%d_%H%M%S').log"
-ts() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }
+source "$REPO_DIR/bin/lib.sh"
 
 # Runs one cycle for the given window. Returns non-zero only on hard failure.
 # Always notifies the calendar (success/fail) for an actual attempt — but not
@@ -80,7 +83,7 @@ there is no separate file to go read for this.
 Search thoroughly, then write the file to the exact output_file path above."
 
     ts "Launching claude scout..."
-    "$CLAUDE" --allowedTools "WebSearch,WebFetch,Write,Read,Glob,mcp__plugin_bio-research_biorxiv__search_preprints,mcp__plugin_bio-research_biorxiv__get_preprint,mcp__plugin_bio-research_biorxiv__search_published_preprints,mcp__plugin_bio-research_pubmed__search_articles,mcp__plugin_bio-research_pubmed__get_article_metadata,mcp__plugin_bio-research_pubmed__find_related_articles,mcp__plugin_bio-research_pubmed__lookup_article_by_citation,mcp__plugin_bio-research_consensus__search" -p "$prompt" 2>&1 | tee -a "$LOG"
+    "$CLAUDE" --allowedTools "$BIOWATCH_ALLOWED_TOOLS" -p "$prompt" 2>&1 | tee -a "$LOG"
     claude_exit=${PIPESTATUS[0]}
 
     if [[ $claude_exit -ne 0 ]]; then
@@ -103,57 +106,8 @@ Search thoroughly, then write the file to the exact output_file path above."
         ts "Checklist row already present for $filename"
     fi
 
-    commit_and_push "$filename"
-}
-
-# Creates a Google Calendar event reporting this cycle's outcome, so a glance
-# at the calendar says whether it worked without opening logs or Obsidian
-# (Eve, 2026-12-07). Best-effort: a failed notification itself is only logged,
-# never allowed to fail the run that's being reported on.
-notify_calendar() {
-    local status="$1" detail="$2" title
-    if [[ "$status" == "success" ]]; then
-        title="BioWatch: success"
-    else
-        title="BioWatch: fail"
-    fi
-    local prompt="Create one event on my primary Google Calendar: title '$title', starting 1 minute from now, lasting 5 minutes, description '$detail'. Show it as free, no email reminder, just a popup reminder at 0 minutes. Create it directly, don't ask anything first."
-    if ! "$CLAUDE" --allowedTools "mcp__claude_ai_Google_Calendar__create_event" -p "$prompt" >> "$LOG" 2>&1; then
-        ts "WARNING: calendar notification failed (status=$status)"
-    fi
-}
-
-# Commits the new report + checklist row and pushes to both remotes, so the
-# vault stays current without anyone running git by hand (issue #2). The
-# commit happens even if a later push fails, so nothing generated is lost —
-# a failed push just gets retried (ordinary `git push`) on the next run.
-commit_and_push() {
-    local filename="$1"
-    cd "$REPO_DIR"
-
-    git add "$OUTPUT_DIR/$filename" "$CHECKLIST"
-    if git diff --cached --quiet; then
-        ts "Nothing to commit for $filename"
-        return 0
-    fi
-
-    if ! git commit -m "docs(findings): add automated report ending ${filename%.md}
-
-Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>" >> "$LOG" 2>&1; then
-        ts "ERROR: git commit failed for $filename"
-        return 1
-    fi
-    ts "Committed $filename"
-
-    if ! git push origin main >> "$LOG" 2>&1; then
-        ts "ERROR: push to origin failed"
-        return 1
-    fi
-    if ! git push upstream main >> "$LOG" 2>&1; then
-        ts "ERROR: push to upstream failed"
-        return 1
-    fi
-    ts "Pushed to origin and upstream"
+    commit_and_push "docs(findings): add automated report ending ${filename%.md}" \
+        "$output_file" "$CHECKLIST"
 }
 
 ts "=== BioWatch scout starting ==="

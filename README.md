@@ -16,8 +16,12 @@ and the group reviews/discusses them in a recurring meeting.
 ## Structure
 
 - `automated_findings/` — the regular biweekly reports, one file per cycle.
-- `specialized_findings/` — one-off, narrower runs anyone can request on their own
-  topic (see `howto/agent-query-types.md`).
+- `specialized_findings/<name>/` — one-off, narrower runs anyone registered in
+  `USERS.md` can request on their own topic, in their own subfolder (see
+  `howto/agent-query-types.md`).
+- `USERS.md` — registered colleagues, their personal tag namespace
+  (`#<name>/<word>`) and their specialized-search requests (`#<name>/TOSEARCH`) —
+  see `howto/personal-tags-and-specialized-requests.md`.
 - `AGENT_INSTRUCTIONS.md` — the prompt behind every report. Self-contained; point
   your own agent at it to run a query.
 - `TAG_VOCABULARY.md` — the fixed tag list each report entry is tagged from (2-3,
@@ -55,9 +59,17 @@ plugin fails to load, update Obsidian first before troubleshooting further.
 
 ## Contributing a specialized query
 
-See `howto/agent-query-types.md`. Short version: take `AGENT_INSTRUCTIONS.md`, narrow it to
-your question, run it with your own agent, save the result into
-`specialized_findings/` with the same frontmatter fields so it's still searchable.
+Register yourself once in `USERS.md`, then `bin/run_specialized.sh` does this for
+you — see `howto/personal-tags-and-specialized-requests.md`. Short version, if doing
+it by hand instead: take `AGENT_INSTRUCTIONS.md`, narrow it to your question, run it
+with your own agent, save the result into `specialized_findings/<your-name>/` with
+the same frontmatter fields so it's still searchable (`howto/agent-query-types.md`).
+
+Tag an entry `#<your-name>/<word>` to flag it as personally interesting — that tag
+is permanently yours, never touched by a regeneration. Tag it
+`#<your-name>/TOSEARCH` instead to request a deeper, specialized search on it; this
+is never run automatically, always a deliberate manual step by someone with repo
+access.
 
 ## Issues
 

@@ -30,7 +30,13 @@ screen them together instead of each person trying to keep up alone.
   a copy elsewhere.
 - `TAG_VOCABULARY.md` — the fixed list of per-entry tags the agent picks from;
   update this before using a new tag, don't invent one inline.
-- `bin/run_biowatch.sh` — the script a scheduler (cron/systemd) calls.
+- `USERS.md` — registered colleagues and their personal tag namespace
+  (`#<name>/<word>`); see `howto/personal-tags-and-specialized-requests.md`.
+- `bin/run_biowatch.sh` — the script a scheduler (cron/systemd) calls. Commits and
+  pushes each report to both remotes itself, and reports success/fail to Google
+  Calendar. Shared helpers in `bin/lib.sh`.
+- `bin/run_specialized.sh` — runs a one-off specialized search by hand (never
+  scheduled, never auto-triggered by a tag — see the howto above).
 
 ## Report format
 
@@ -44,7 +50,9 @@ reports as a database — don't drop or rename these fields without updating
 ## Conventions
 
 - Reports are **generated content** — written by the scout agent, not hand-edited
-  (fix the prompt in `AGENT_INSTRUCTIONS.md` instead, then re-run).
+  (fix the prompt in `AGENT_INSTRUCTIONS.md` instead, then re-run). The one
+  exception: a colleague's own `#<name>/...` tag (see `USERS.md`) is never touched
+  by a regeneration — see `AGENT_INSTRUCTIONS.md` → "Personal tags".
 - Conventional Commits for every commit (see
   https://www.conventionalcommits.org/en/v1.0.0/).
 - No backlog carried over from the old prototype repo — BioWatch starts fresh from

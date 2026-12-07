@@ -23,7 +23,14 @@ colleague) can run one with their own agent:
 4. Give the file a descriptive name, e.g. `2026-11-23_h5n1_methods.md`.
 
 See `howto/specialized-query-example.md` for a worked example — you only write the
-narrowing instructions, not a new prompt from scratch.
+narrowing instructions, not a new prompt from scratch. `bin/run_specialized.sh`
+automates these four steps (and the commit/push) — see
+`howto/personal-tags-and-specialized-requests.md`, especially if the run is
+resolving a `#<name>/TOSEARCH` request someone tagged.
+
+Each registered colleague has their own subfolder,
+`specialized_findings/<name>/` (see `USERS.md`), so a specialized run is always
+written under whoever ran it, not flat across everyone's.
 
 Both folders use the same frontmatter schema, so the Dataview queries in
 `in_vault_queries/` search across both at once.

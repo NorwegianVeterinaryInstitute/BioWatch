@@ -154,6 +154,25 @@ Write tags exactly as spelled in the vocabulary (case included), e.g. `#amr
 #nextflow #surveillance-ready`. These are separate from (and usually more
 specific than) the report-level `theme_query`/`tags` in the frontmatter.
 
+## Personal tags — never touch
+
+Besides the vocabulary tags above, a report entry may also carry a colleague's own
+tag: `#<name>/<word>`, where `<name>` is a row in `USERS.md` (read that file if
+you're about to touch an existing report that has one of these present — e.g.
+fixing a formatting bug). These are never yours to add, remove, or rewrite, not even
+when regenerating a report. If you're reformatting an entry that carries one, keep
+it exactly as written, in the same position relative to the vocabulary tags.
+
+The one exception — `#<name>/TOSEARCH` flipping to `#<name>/SEARCH_DONE` — happens
+only through `bin/run_specialized.sh`, never through a regular scout run (automated
+or specialized). See `howto/personal-tags-and-specialized-requests.md`. If you are
+*running* as that script's specialized search (it tells you so in "This run"), follow
+its backlink instruction if given; otherwise don't touch `#<name>/...` tags at all.
+
+If you're ever asked to pick `<word>` for a personal tag yourself, prefer reusing a
+`TAG_VOCABULARY.md` word over inventing new free text — see that file's "Personal
+tags" section.
+
 ## Avoiding duplicates
 
 We want each report to contain **unique findings**, not a repeat of what's already

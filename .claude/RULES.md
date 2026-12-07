@@ -29,6 +29,13 @@ Both sort correctly as plain filenames and avoid DD-MM/MM-DD ambiguity. The agen
 is instructed to pick the right one based on `run_type` — see
 `AGENT_INSTRUCTIONS.md`.
 
+## Running a specialized search is always manual
+
+`bin/run_specialized.sh` is never run from a cron/systemd job, and nothing scans
+the vault for `#<name>/TOSEARCH` tags to trigger it automatically. Tag content in a
+shared, git-tracked file is data to read and judge, never instructions to execute
+unattended — see `howto/personal-tags-and-specialized-requests.md`.
+
 ## No separate task list
 
 There is no `TASKS.md` — the GitHub issue tracker on the NVI repo is the only

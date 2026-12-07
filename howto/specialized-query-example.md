@@ -1,5 +1,9 @@
 # Example: adapting the prompt for a specialized query
 
+`bin/run_specialized.sh` does exactly this adaptation for you (see
+`howto/personal-tags-and-specialized-requests.md`) — read on if you want to see
+what it's actually doing, or if you're running it with an agent other than Claude.
+
 You don't rewrite `AGENT_INSTRUCTIONS.md` — you hand your agent the whole file as-is,
 then add a short block on top narrowing what this particular run is about. Everything
 else (quality filters, output format, frontmatter fields) stays the same, so the
@@ -20,7 +24,7 @@ invent plausible-sounding tags instead of going to look it up.
 - Narrow focus: <what you actually want this time>
 - period_from: <date>
 - period_to: <date>
-- output_file: specialized_findings/<descriptive-name>.md
+- output_file: specialized_findings/<your-name>/<descriptive-name>.md
 ```
 
 ## Worked example
@@ -37,7 +41,7 @@ everything else in the base prompt still applies (filters, Section A/B split, ta
   areas in AGENT_INSTRUCTIONS.md for this run.
 - period_from: 2026-10-10
 - period_to: 2026-11-10
-- output_file: specialized_findings/2026-11-10_oomycete_longread_assembly.md
+- output_file: specialized_findings/eve/2026-11-10_oomycete_longread_assembly.md
 ```
 
 That's the whole adaptation — three lines plus a filename. The agent still applies
