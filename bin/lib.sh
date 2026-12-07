@@ -9,11 +9,36 @@ BIOWATCH_ALLOWED_TOOLS="WebSearch,WebFetch,Write,Read,Glob,mcp__plugin_bio-resea
 
 ts() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }
 
+# Catches up local main with upstream/main before doing anything new — other
+# people (or Eve's own other machine) can have pushed since this clone last
+# ran. Call this before writing any new file, while the working tree is still
+# clean, so the fast-forward can't collide with uncommitted local changes.
+sync_before_run() {
+    cd "$REPO_DIR"
+    if ! git diff --quiet || ! git diff --cached --quiet; then
+        ts "WARNING: working tree not clean before sync — skipping fast-forward, a conflict here would risk losing uncommitted work"
+        return 0
+    fi
+    if ! git fetch upstream main >> "$LOG" 2>&1; then
+        ts "ERROR: fetch upstream failed"
+        return 1
+    fi
+    git fetch origin main >> "$LOG" 2>&1 || ts "WARNING: fetch origin failed (continuing — upstream is canonical)"
+    if ! git merge --ff-only upstream/main >> "$LOG" 2>&1; then
+        ts "ERROR: local main can't fast-forward to upstream/main — history has diverged, needs manual resolution"
+        return 1
+    fi
+    ts "Synced local main to upstream/main"
+}
+
 # Commits the given paths and pushes to both remotes, so the vault stays
 # current without a manual commit step. $1 = Conventional Commits subject
 # line, remaining args = paths to stage. The commit happens even if a later
-# push fails, so nothing generated is lost — a failed push just gets retried
-# (ordinary `git push`) on the next run.
+# push fails, so nothing generated is lost. If the push is rejected because
+# someone else pushed in the meantime (the race sync_before_run can't close,
+# since it only covers up to the moment this run started generating its own
+# content), fetch + rebase onto upstream/main and retry, a few times, before
+# giving up and asking for manual resolution.
 commit_and_push() {
     local subject="$1"; shift
     cd "$REPO_DIR"
@@ -32,15 +57,25 @@ Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>" >> "$LOG" 2>&1; then
     fi
     ts "Committed: $subject"
 
-    if ! git push origin main >> "$LOG" 2>&1; then
-        ts "ERROR: push to origin failed"
-        return 1
-    fi
-    if ! git push upstream main >> "$LOG" 2>&1; then
-        ts "ERROR: push to upstream failed"
-        return 1
-    fi
-    ts "Pushed to origin and upstream"
+    local attempt
+    for attempt in 1 2 3; do
+        if git push origin main >> "$LOG" 2>&1 && git push upstream main >> "$LOG" 2>&1; then
+            ts "Pushed to origin and upstream"
+            return 0
+        fi
+        ts "Push rejected (attempt $attempt/3) — fetching and rebasing onto upstream/main"
+        if ! git fetch upstream main >> "$LOG" 2>&1; then
+            ts "ERROR: fetch upstream failed during retry"
+            return 1
+        fi
+        if ! git rebase upstream/main >> "$LOG" 2>&1; then
+            git rebase --abort >> "$LOG" 2>&1 || true
+            ts "ERROR: rebase conflict onto upstream/main — needs manual resolution, not retrying further"
+            return 1
+        fi
+    done
+    ts "ERROR: push still rejected after $attempt attempts"
+    return 1
 }
 
 # Creates a Google Calendar event reporting a run's outcome, so a glance at

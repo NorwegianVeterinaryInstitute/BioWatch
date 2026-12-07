@@ -62,6 +62,13 @@ mkdir -p "$LOG_DIR" "$OUTPUT_DIR"
 LOG="$LOG_DIR/specialized_$(date '+%Y%m%d_%H%M%S').log"
 source "$REPO_DIR/bin/lib.sh"
 
+ts "=== Specialized run: $NAME / $SLUG ($PERIOD_FROM -> $PERIOD_TO) ==="
+
+if ! sync_before_run; then
+    notify_calendar "fail" "specialized/$NAME/$SLUG — could not sync with upstream before starting, see $LOG"
+    exit 1
+fi
+
 FILENAME="${PERIOD_TO}_${SLUG}.md"
 OUTPUT_FILE="$OUTPUT_DIR/$FILENAME"
 STEM="specialized_findings/$NAME/${FILENAME%.md}"
@@ -70,8 +77,6 @@ if [[ -f "$OUTPUT_FILE" ]]; then
     echo "ERROR: output file already exists: $OUTPUT_FILE — pick a different slug." >&2
     exit 1
 fi
-
-ts "=== Specialized run: $NAME / $SLUG ($PERIOD_FROM -> $PERIOD_TO) ==="
 
 BACKLINK_INSTRUCTION=""
 if [[ -n "$SOURCE_FILE" ]]; then

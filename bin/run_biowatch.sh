@@ -112,6 +112,11 @@ Search thoroughly, then write the file to the exact output_file path above."
 
 ts "=== BioWatch scout starting ==="
 
+if ! sync_before_run; then
+    notify_calendar "fail" "could not sync with upstream before starting — see $LOG"
+    exit 1
+fi
+
 if [[ -n "${BIOWATCH_FROM:-}" && -n "${BIOWATCH_TO:-}" ]]; then
     ts "Explicit window — single run, no catch-up"
     run_one_cycle "$BIOWATCH_FROM" "$BIOWATCH_TO"

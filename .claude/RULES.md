@@ -29,6 +29,16 @@ Both sort correctly as plain filenames and avoid DD-MM/MM-DD ambiguity. The agen
 is instructed to pick the right one based on `run_type` — see
 `AGENT_INSTRUCTIONS.md`.
 
+## Always sync before starting new work
+
+Colleagues (and Eve's other machines) can push to `upstream` independently now.
+Before writing anything new — automated, specialized, or an interactive Claude Code
+session doing unrelated repo work — fetch and fast-forward local `main` to
+`upstream/main` first (`bin/lib.sh`'s `sync_before_run`, or `git fetch upstream &&
+git merge --ff-only upstream/main` by hand). `bin/run_biowatch.sh` and
+`bin/run_specialized.sh` already do this automatically, and retry a rejected push by
+rebasing once more before giving up — see `bin/lib.sh`.
+
 ## Running a specialized search is always manual
 
 `bin/run_specialized.sh` is never run from a cron/systemd job, and nothing scans
